@@ -1,0 +1,1278 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<title>3D Wireless Channel & Doppler Simulator</title>
+
+<style>
+:root{
+  --bg:#07111f;--panel:rgba(12,24,41,.94);--panel2:#101f33;--line:#29415d;
+  --text:#eaf3ff;--muted:#9db0c7;--cyan:#36d9f5;--blue:#5b9dff;
+  --tx:#ff647c;--rx:#55a7ff;--los:#37e6bd;--wall1:#a78bfa;--wall2:#f6b85f;
+  --grid:#22364d;--shadow:0 14px 38px rgba(0,0,0,.35)
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#142c47 0%,#091727 45%,#050b14 100%);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+button,select,input{font:inherit}
+.app{max-width:1600px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.brand h1{font-size:clamp(20px,2.2vw,29px);margin:0 0 5px;letter-spacing:.2px}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid #3c668b;background:#15324d;color:#eaf6ff;padding:10px 14px;border-radius:9px;cursor:pointer;font-weight:650;font-size:12px;transition:.18s}
+button:hover{background:#1d496d;border-color:var(--cyan);transform:translateY(-1px)}
+button.primary{background:#087c9a;border-color:#29cce9;color:white}
+button.danger{background:#462432;border-color:#a94a61;color:#ffdce3}
+button.ghost{background:#142236;border-color:#344b65}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:stretch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+.controls{padding:17px;height:fit-content}
+.panel-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 15px;padding-bottom:11px;border-bottom:1px solid var(--line);font-size:13px;letter-spacing:1.1px;text-transform:uppercase;color:var(--cyan)}
+.section-label{font-size:10px;color:#7792ad;text-transform:uppercase;letter-spacing:1.2px;font-weight:800;margin:18px 0 11px}
+.control{margin-bottom:17px}
+.control label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#c3d3e5;font-weight:650;margin-bottom:9px}
+.value{color:#fff;background:#1a3853;border:1px solid #315776;border-radius:6px;padding:4px 8px;width:88px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px;flex:0 0 88px;min-width:0}
+.value:focus{border-color:var(--cyan);outline:1px solid var(--cyan)}
+.value::-webkit-inner-spin-button,.value::-webkit-outer-spin-button{opacity:1}
+input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+.range-limits{display:flex;justify-content:space-between;color:#7189a4;font-size:10px;margin-top:3px}
+select{width:100%;background:#10243a;color:var(--text);border:1px solid #35516e;border-radius:8px;padding:9px;outline:none}
+select:focus,input:focus{outline:1px solid var(--cyan)}
+.button-row{display:flex;gap:8px;margin-top:12px}
+.button-row button{flex:1}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.metric{background:#0b1b2d;border:1px solid #233d58;border-radius:9px;padding:10px}
+.metric span{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.metric strong{font-size:15px;font-variant-numeric:tabular-nums;color:#fff}
+.stage{display:grid;grid-template-rows:minmax(390px,1fr) auto;gap:16px;min-width:0}
+.scene-panel{position:relative;overflow:hidden;min-height:390px}
+#canvas-container{position:absolute;inset:0}
+.scene-overlay{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.scene-chip{background:rgba(5,16,29,.82);border:1px solid #31506e;border-radius:8px;padding:8px 11px;font-size:11px;color:#c8d9eb}
+.scene-chip b{color:white}
+.legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:#c4d4e5}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.graph-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:0}
+.graph-panel{padding:14px;min-width:0}
+.graph-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.graph-heading h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--cyan)}
+.graph-heading span{font-size:10px;color:var(--muted)}
+canvas.graph{display:block;width:100%;height:210px;background:#071321;border:1px solid #203951;border-radius:8px}
+.graph-key{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;color:var(--muted);font-size:10px}
+.key{display:flex;align-items:center;gap:5px}
+.key i{width:15px;height:3px;border-radius:2px;display:inline-block}
+.note{font-size:10px;color:#8299b2;line-height:1.5;margin:12px 1px 0}
+@media(max-width:1050px){
+  .layout{grid-template-columns:270px minmax(0,1fr)}
+  .graph-grid{grid-template-columns:1fr}
+  .stage{grid-template-rows:420px auto}
+}
+@media(max-width:760px){
+  .app{padding:10px}
+  .layout{grid-template-columns:1fr}
+  .controls{order:2}
+  .stage{order:1;grid-template-rows:360px auto}
+  .scene-panel{min-height:360px}
+  header{align-items:flex-start;flex-direction:column}
+  .header-actions{width:100%}
+  .header-actions button{flex:1}
+  .graph-grid{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <h1>3D Wireless Channel Simulator</h1>
+    <p>Visualise LOS, reflected multipath components and Doppler spread</p>
+  </div>
+
+  <div class="header-actions">
+    <button class="ghost" id="reset-all">↺ Reset all</button>
+    <button class="ghost" id="reset-camera">⌖ Reset camera</button>
+    <button class="danger" id="clear-walls">Clear walls</button>
+  </div>
+</header>
+
+<div class="layout">
+
+<aside class="panel controls">
+  <h2 class="panel-title">Channel configuration <span>01</span></h2>
+
+  <div class="section-label">Radio parameters</div>
+
+  <div class="control">
+    <label for="freq-slider">
+      Carrier frequency
+      <input class="value" id="freq-val" type="number" min="0.8" max="6" step="0.1" value="2.4" aria-label="Carrier frequency in GHz">
+    </label>
+    <input type="range" id="freq-slider" min="0.8" max="6" step="0.1" value="2.4">
+    <div class="range-limits"><span>0.8 GHz</span><span>6.0 GHz</span></div>
+  </div>
+
+  <div class="control">
+    <label for="dist-slider">
+      Tx–Rx separation
+      <input class="value" id="dist-val" type="number" min="5" max="60" step="1" value="40" aria-label="Tx Rx separation in metres">
+    </label>
+    <input type="range" id="dist-slider" min="5" max="60" step="1" value="40">
+    <div class="range-limits"><span>5 m</span><span>60 m</span></div>
+  </div>
+
+  <div class="control">
+    <label for="angle-slider">
+      Rx movement angle
+      <input class="value" id="angle-val" type="number" min="0" max="360" step="1" value="45" aria-label="Receiver movement angle in degrees">
+    </label>
+    <input type="range" id="angle-slider" min="0" max="360" step="1" value="45">
+    <div class="range-limits"><span>0°</span><span>360°</span></div>
+  </div>
+
+  <div class="control">
+    <label for="speed-slider">
+      Rx speed
+      <input class="value" id="speed-val" type="number" min="0" max="150" step="1" value="30" aria-label="Receiver speed in metres per second">
+    </label>
+    <input type="range" id="speed-slider" min="0" max="150" step="1" value="30">
+    <div class="range-limits"><span>0 m/s</span><span>150 m/s</span></div>
+  </div>
+
+  <div class="section-label">Preset and display</div>
+
+  <div class="control">
+    <label for="preset">Frequency preset</label>
+    <select id="preset">
+      <option value="custom">Custom frequency</option>
+      <option value="0.9">900 MHz – Sub-GHz</option>
+      <option value="2.4" selected>2.4 GHz – Wi-Fi / ISM</option>
+      <option value="3.5">3.5 GHz – 5G mid-band</option>
+      <option value="5">5 GHz – Wi-Fi</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <label for="theme-select">Scene colour theme</label>
+    <select id="theme-select">
+      <option value="midnight">Midnight blue</option>
+      <option value="slate">Slate grey</option>
+      <option value="light">Light environment</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <label for="wall-select">Wall appearance</label>
+    <select id="wall-select">
+      <option value="glass">Transparent glass</option>
+      <option value="solid">Solid blue</option>
+      <option value="violet">Violet tint</option>
+    </select>
+  </div>
+
+  <div class="button-row">
+    <button class="primary" id="deploy-walls">Deploy 2 walls</button>
+    <button class="danger" id="reset-params">Reset parameters</button>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <span>Wavelength (λ)</span>
+      <strong id="wavelength-val">0.125 m</strong>
+    </div>
+    <div class="metric">
+      <span>Maximum Doppler</span>
+      <strong id="fd-max">0 Hz</strong>
+    </div>
+    <div class="metric">
+      <span>Doppler spread</span>
+      <strong id="doppler-spread">0 Hz</strong>
+    </div>
+  </div>
+
+  <p class="note">
+    The model contains one direct LOS path and up to two single-bounce reflected paths.
+    Drag to orbit, scroll to zoom, and use the camera reset button to return to the default view.
+  </p>
+</aside>
+
+<main class="stage">
+
+  <section class="panel scene-panel">
+    <div id="canvas-container"></div>
+
+    <div class="scene-overlay">
+      <div class="scene-chip">
+        <b>3D propagation view</b><br>
+        Tx–Rx separation: <b id="distance-readout">40 m</b>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><i class="dot" style="background:var(--tx)"></i>Transmitter</span>
+        <span class="legend-item"><i class="dot" style="background:var(--rx)"></i>Receiver</span>
+        <span class="legend-item"><i class="dot" style="background:var(--los)"></i>LOS</span>
+        <span class="legend-item"><i class="dot" style="background:var(--wall1)"></i>Wall 1</span>
+        <span class="legend-item"><i class="dot" style="background:var(--wall2)"></i>Wall 2</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="graph-grid">
+
+    <div class="panel graph-panel">
+      <div class="graph-heading">
+        <h3>Oscilloscope – Tx and Rx</h3>
+        <span>Normalised amplitude</span>
+      </div>
+      <canvas id="time-graph" class="graph" width="600" height="250"></canvas>
+      <div class="graph-key">
+        <span class="key"><i style="background:#ff647c"></i>Transmitted signal</span>
+        <span class="key"><i style="background:#55a7ff"></i>Received multipath signal</span>
+      </div>
+    </div>
+
+    <div class="panel graph-panel">
+      <div class="graph-heading">
+        <h3>Spectrum analyzer – Doppler</h3>
+        <span>Frequency shift (Hz)</span>
+      </div>
+      <canvas id="doppler-graph" class="graph" width="600" height="250"></canvas>
+      <div class="graph-key" id="spectrum-legend">
+        <span class="key"><i style="background:#37e6bd"></i>LOS</span>
+        <span class="key"><i style="background:#a78bfa"></i>Wall 1</span>
+        <span class="key"><i style="background:#f6b85f"></i>Wall 2</span>
+      </div>
+    </div>
+
+  </section>
+</main>
+</div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const C = 3e8;
+  const defaults = {
+    frequency:2.4,
+    distance:40,
+    angle:45,
+    speed:30
+  };
+
+  let txFreq = defaults.frequency * 1e9;
+  let wavelength = C / txFreq;
+  let rxSpeed = defaults.speed;
+  let rxAngleDeg = defaults.angle;
+  let txRxDistance = defaults.distance;
+  let globalTime = 0;
+  let walls = [];
+  let rayLines = [];
+  let currentTheme = 'midnight';
+
+  const $ = id => document.getElementById(id);
+
+  // SCENE SETUP
+
+  const container = $('canvas-container');
+  const scene = new THREE.Scene();
+
+  scene.background = new THREE.Color(0x081525);
+  scene.fog = new THREE.FogExp2(0x081525, 0.0045);
+
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 1000);
+  const defaultCamera = new THREE.Vector3(0, 48, 76);
+
+  camera.position.copy(defaultCamera);
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias:true,
+    alpha:false
+  });
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  container.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+  controls.enableDamping = true;
+  controls.dampingFactor = .06;
+  controls.maxPolarAngle = Math.PI/2 - .04;
+  controls.target.set(0,5,0);
+
+  // LIGHTING
+
+  scene.add(new THREE.HemisphereLight(0xc8e5ff, 0x17283b, 1.15));
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, .85);
+  keyLight.position.set(-20,45,25);
+  scene.add(keyLight);
+
+  const cyanLight = new THREE.PointLight(0x36d9f5, .8, 120);
+  cyanLight.position.set(0,24,0);
+  scene.add(cyanLight);
+
+  // FLOOR AND GRID
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(140,100),
+    new THREE.MeshStandardMaterial({
+      color:0x0b1a2a,
+      roughness:.9,
+      metalness:.05
+    })
+  );
+
+  floor.rotation.x = -Math.PI/2;
+  floor.position.y = -.04;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(120,60,0x36516c,0x1b3045);
+  grid.position.y = .015;
+  scene.add(grid);
+
+  // TRANSMITTER AND RECEIVER
+
+  function makeNode(color, emissive) {
+    return new THREE.Mesh(
+      new THREE.SphereGeometry(1.35,28,28),
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive,
+        emissiveIntensity:.42,
+        roughness:.3
+      })
+    );
+  }
+
+  const txMesh = makeNode(0xff647c,0x8e142d);
+  scene.add(txMesh);
+
+  const rxMesh = makeNode(0x55a7ff,0x0c4b9b);
+  scene.add(rxMesh);
+
+  const txLabel = makeTextSprite('TRANSMITTER (Tx)', '#ff9aaa');
+  const rxLabel = makeTextSprite('RECEIVER (Rx)', '#8fc6ff');
+
+  scene.add(txLabel,rxLabel);
+
+  const velocityArrow = new THREE.ArrowHelper(
+    new THREE.Vector3(1,0,0),
+    new THREE.Vector3(),
+    5,
+    0x55dfff,
+    1.4,
+    0.8
+  );
+
+  scene.add(velocityArrow);
+
+  // DISTANCE INDICATOR
+
+  const distanceGroup = new THREE.Group();
+  scene.add(distanceGroup);
+
+  function makeTextSprite(text,color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 90;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.font = 'bold 34px Arial';
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = 'rgba(4,14,25,.78)';
+    ctx.fillRect(4,8,504,74);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4,8,504,74);
+
+    ctx.fillStyle = color;
+    ctx.fillText(text,256,57);
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map:texture,
+        transparent:true,
+        depthTest:false
+      })
+    );
+
+    sprite.scale.set(12,2.1,1);
+
+    return sprite;
+  }
+
+  function updateDistanceMarker() {
+
+    while(distanceGroup.children.length) {
+      const obj = distanceGroup.children.pop();
+      distanceGroup.remove(obj);
+
+      if(obj.geometry) obj.geometry.dispose();
+      if(obj.material) obj.material.dispose();
+    }
+
+    const left = txMesh.position.clone();
+    const right = rxMesh.position.clone();
+
+    left.y = 1.1;
+    right.y = 1.1;
+
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([left,right]),
+      new THREE.LineDashedMaterial({
+        color:0xffffff,
+        dashSize:1.1,
+        gapSize:.55
+      })
+    );
+
+    line.computeLineDistances();
+    distanceGroup.add(line);
+
+    [left,right].forEach(p => {
+      const tick = new THREE.Mesh(
+        new THREE.BoxGeometry(.16,1.3,.16),
+        new THREE.MeshBasicMaterial({color:0xffffff})
+      );
+
+      tick.position.copy(p);
+      distanceGroup.add(tick);
+    });
+
+    const mid = left.clone().add(right).multiplyScalar(.5);
+    mid.y = 3.1;
+
+    const label = makeTextSprite(
+      `Tx–Rx DISTANCE: ${txRxDistance} m`,
+      '#ffffff'
+    );
+
+    label.scale.set(13,2.3,1);
+    label.position.copy(mid);
+
+    distanceGroup.add(label);
+  }
+
+  // TWO WALL CONFIGURATION
+
+  const wallConfigs = [
+    {
+      id:1,
+      pos:[0,8,-25],
+      rotY:0,
+      size:[70,16,1],
+      color:0xa78bfa
+    },
+    {
+      id:2,
+      pos:[0,8,25],
+      rotY:0,
+      size:[70,16,1],
+      color:0xf6b85f
+    }
+  ];
+
+  function wallMaterial(color) {
+
+    const style = $('wall-select').value;
+
+    if(style === 'solid') {
+      return new THREE.MeshStandardMaterial({
+        color,
+        transparent:true,
+        opacity:.82,
+        roughness:.65,
+        side:THREE.DoubleSide
+      });
+    }
+
+    if(style === 'violet') {
+      return new THREE.MeshPhysicalMaterial({
+        color:0x9875e8,
+        transparent:true,
+        opacity:.48,
+        roughness:.25,
+        metalness:.12,
+        side:THREE.DoubleSide
+      });
+    }
+
+    return new THREE.MeshPhysicalMaterial({
+      color,
+      transparent:true,
+      opacity:.24,
+      roughness:.18,
+      metalness:.08,
+      transmission:.18,
+      side:THREE.DoubleSide
+    });
+  }
+
+  function createWall(cfg) {
+
+    const geometry = new THREE.BoxGeometry(...cfg.size);
+    const mesh = new THREE.Mesh(geometry,wallMaterial(cfg.color));
+
+    mesh.position.set(...cfg.pos);
+    mesh.rotation.y = cfg.rotY;
+
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry),
+      new THREE.LineBasicMaterial({
+        color:cfg.color,
+        transparent:true,
+        opacity:.95
+      })
+    );
+
+    mesh.add(edges);
+    scene.add(mesh);
+
+    const normal = new THREE.Vector3(0,0,1)
+      .applyAxisAngle(new THREE.Vector3(0,1,0),cfg.rotY)
+      .normalize();
+
+    walls.push({
+      mesh,
+      normal,
+      center:mesh.position.clone(),
+      width:cfg.size[0],
+      height:cfg.size[1],
+      rotY:cfg.rotY,
+      id:cfg.id,
+      color:cfg.color
+    });
+  }
+
+  function clearWalls() {
+
+    walls.forEach(w => {
+      scene.remove(w.mesh);
+      w.mesh.geometry.dispose();
+
+      w.mesh.children.forEach(c => {
+        if(c.geometry) c.geometry.dispose();
+        if(c.material) c.material.dispose();
+      });
+
+      w.mesh.material.dispose();
+    });
+
+    walls = [];
+  }
+
+  function deployWalls() {
+    clearWalls();
+    wallConfigs.forEach(createWall);
+  }
+
+  // RAY MANAGEMENT
+
+  function clearRays() {
+
+    rayLines.forEach(line => {
+      scene.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+    });
+
+    rayLines = [];
+  }
+
+  // MULTIPATH RAY TRACING
+
+  function computeRays() {
+
+    const tx = txMesh.position.clone();
+    const rx = rxMesh.position.clone();
+
+    const rays = [
+      {
+        type:'LOS',
+        name:'LOS',
+        points:[tx,rx],
+        dirToRx:rx.clone().sub(tx).normalize(),
+        color:0x37e6bd,
+        dist:tx.distanceTo(rx),
+        amp:1
+      }
+    ];
+
+    walls.forEach(w => {
+
+      const N = w.normal.clone();
+      const P = w.center.clone();
+
+      const d = rx.clone().sub(P).dot(N);
+
+      const mirrored = rx.clone().sub(
+        N.clone().multiplyScalar(2*d)
+      );
+
+      const direction = mirrored.clone().sub(tx).normalize();
+      const denom = direction.dot(N);
+
+      if(Math.abs(denom) < 1e-5) return;
+
+      const t = P.clone().sub(tx).dot(N)/denom;
+
+      if(t <= 0) return;
+
+      const hit = tx.clone().add(direction.multiplyScalar(t));
+
+      const local = hit.clone()
+        .sub(P)
+        .applyAxisAngle(new THREE.Vector3(0,1,0),-w.rotY);
+
+      if(Math.abs(local.x) > w.width/2 ||
+         Math.abs(local.y) > w.height/2) return;
+
+      rays.push({
+        type:'NLOS',
+        name:`Wall ${w.id}`,
+        points:[tx,hit,rx],
+        dirToRx:rx.clone().sub(hit).normalize(),
+        color:w.color,
+        dist:tx.distanceTo(hit)+hit.distanceTo(rx),
+        amp:.48
+      });
+    });
+
+    return rays;
+  }
+
+  // GRAPH SETUP
+
+  const specCanvas = $('doppler-graph');
+  const specCtx = specCanvas.getContext('2d');
+
+  const timeCanvas = $('time-graph');
+  const timeCtx = timeCanvas.getContext('2d');
+
+  function drawGrid(ctx,w,h) {
+
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#071321';
+    ctx.fillRect(0,0,w,h);
+
+    ctx.strokeStyle = '#20364c';
+    ctx.lineWidth = 1;
+
+    for(let x=0;x<=10;x++) {
+      ctx.beginPath();
+      ctx.moveTo(x*w/10,0);
+      ctx.lineTo(x*w/10,h-28);
+      ctx.stroke();
+    }
+
+    for(let y=0;y<=5;y++) {
+      ctx.beginPath();
+      ctx.moveTo(0,y*(h-28)/5);
+      ctx.lineTo(w,y*(h-28)/5);
+      ctx.stroke();
+    }
+  }
+
+  // DOPPLER SPECTRUM GRAPH
+
+  function renderSpectrum(rays) {
+
+    const w = specCanvas.width;
+    const h = specCanvas.height;
+    const pad = 34;
+    const base = h-29;
+
+    drawGrid(specCtx,w,h);
+
+    const maxFd = Math.max(10,rxSpeed/wavelength*1.15);
+
+    specCtx.strokeStyle = '#8298ad';
+    specCtx.beginPath();
+    specCtx.moveTo(0,base);
+    specCtx.lineTo(w,base);
+    specCtx.stroke();
+
+    const cx = w/2;
+
+    specCtx.strokeStyle = '#ff647c';
+    specCtx.lineWidth = 2.5;
+
+    specCtx.beginPath();
+    specCtx.moveTo(cx,base);
+    specCtx.lineTo(cx,pad);
+    specCtx.stroke();
+
+    specCtx.fillStyle = '#ff9aaa';
+    specCtx.font = 'bold 12px Arial';
+    specCtx.textAlign = 'center';
+    specCtx.fillText('0 Hz',cx,base+18);
+
+    rays.forEach((ray,i) => {
+
+      const x = cx +
+        Math.max(-1,Math.min(1,ray.fd/maxFd))*(w/2-18);
+
+      const col = '#' + ray.color.toString(16).padStart(6,'0');
+
+      const top = ray.type === 'LOS' ? 48 : 78+i*18;
+
+      specCtx.strokeStyle = col;
+      specCtx.lineWidth = ray.type === 'LOS' ? 4 : 3;
+
+      specCtx.beginPath();
+      specCtx.moveTo(x,base);
+      specCtx.lineTo(x,top);
+      specCtx.stroke();
+
+      specCtx.fillStyle = col;
+      specCtx.beginPath();
+      specCtx.arc(x,top,4,0,Math.PI*2);
+      specCtx.fill();
+
+      specCtx.font = '11px Arial';
+      specCtx.textAlign = 'center';
+
+      specCtx.fillText(
+        `${ray.name}: ${ray.fd>=0?'+':''}${ray.fd.toFixed(1)} Hz`,
+        x,
+        Math.max(15,top-9)
+      );
+    });
+
+    specCtx.fillStyle = '#9db0c7';
+    specCtx.font = '10px Arial';
+    specCtx.textAlign = 'left';
+    specCtx.fillText(`${-maxFd.toFixed(0)} Hz`,5,h-7);
+
+    specCtx.textAlign = 'right';
+    specCtx.fillText(`+${maxFd.toFixed(0)} Hz`,w-5,h-7);
+
+    specCtx.textAlign = 'center';
+    specCtx.fillText('Doppler frequency shift',w/2,h-7);
+  }
+
+  // OSCILLOSCOPE GRAPH
+
+  function renderTime(rays) {
+
+    const w = timeCanvas.width;
+    const h = timeCanvas.height;
+    const half = h/2;
+
+    drawGrid(timeCtx,w,h);
+
+    timeCtx.strokeStyle = '#526a82';
+    timeCtx.setLineDash([5,5]);
+
+    timeCtx.beginPath();
+    timeCtx.moveTo(0,half);
+    timeCtx.lineTo(w,half);
+    timeCtx.stroke();
+
+    timeCtx.setLineDash([]);
+
+    timeCtx.fillStyle = '#ff9aaa';
+    timeCtx.font = 'bold 11px Arial';
+    timeCtx.textAlign = 'left';
+    timeCtx.fillText('Tx signal',8,17);
+
+    timeCtx.fillStyle = '#8fc6ff';
+    timeCtx.fillText('Rx signal (combined paths)',8,half+17);
+
+    const cycles = 8;
+    const plotAmp = half*.29;
+
+    // TRANSMITTED SIGNAL
+
+    timeCtx.beginPath();
+    timeCtx.strokeStyle = '#ff647c';
+    timeCtx.lineWidth = 2;
+
+    for(let x=0;x<=w;x++) {
+
+      const v = Math.cos(2*Math.PI*cycles*x/w);
+      const y = half*.5-v*plotAmp*.72;
+
+      if(x===0) timeCtx.moveTo(x,y);
+      else timeCtx.lineTo(x,y);
+    }
+
+    timeCtx.stroke();
+
+    // RECEIVED MULTIPATH SIGNAL
+
+    timeCtx.beginPath();
+    timeCtx.strokeStyle = '#55a7ff';
+    timeCtx.lineWidth = 2;
+
+    for(let x=0;x<=w;x++) {
+
+      const t = x/w;
+      let sum = 0;
+      let amp = 0;
+
+      rays.forEach(ray => {
+
+        const phase = 2*Math.PI*ray.dist/wavelength;
+
+        const visualShift =
+          (ray.fd/(Math.max(1,rxSpeed/wavelength)))*1.3;
+
+        sum += ray.amp*Math.cos(
+          2*Math.PI*(cycles+visualShift)*t-phase
+        );
+
+        amp += ray.amp;
+      });
+
+      const y = half+half*.5-
+        (amp?sum/amp:0)*plotAmp*.72;
+
+      if(x===0) timeCtx.moveTo(x,y);
+      else timeCtx.lineTo(x,y);
+    }
+
+    timeCtx.stroke();
+
+    timeCtx.fillStyle = '#9db0c7';
+    timeCtx.font = '10px Arial';
+    timeCtx.textAlign = 'right';
+    timeCtx.fillText('Time →',w-8,h-7);
+  }
+
+  // UPDATE VALUES
+
+  function updateReadouts() {
+
+    $('freq-val').value = (txFreq/1e9).toFixed(1);
+    $('dist-val').value = txRxDistance.toFixed(0);
+    $('angle-val').value = rxAngleDeg.toFixed(0);
+    $('speed-val').value = rxSpeed.toFixed(0);
+
+    $('wavelength-val').textContent =
+      wavelength.toFixed(3)+' m';
+
+    $('distance-readout').textContent =
+      txRxDistance.toFixed(0)+' m';
+  }
+
+  // UPDATE 3D SCENE
+
+  function updateScene() {
+
+    txMesh.position.set(-txRxDistance/2,3,0);
+    rxMesh.position.set(txRxDistance/2,3,0);
+
+    txLabel.position.set(txMesh.position.x,6,0);
+    rxLabel.position.set(rxMesh.position.x,6,0);
+
+    const rad = rxAngleDeg*Math.PI/180;
+
+    const vDir = new THREE.Vector3(
+      Math.cos(rad),0,Math.sin(rad)
+    ).normalize();
+
+    velocityArrow.position.copy(rxMesh.position);
+    velocityArrow.setDirection(vDir);
+
+    const len = Math.max(2,rxSpeed/12);
+
+    velocityArrow.setLength(
+      len,
+      len*.28,
+      len*.18
+    );
+
+    updateDistanceMarker();
+  }
+
+  // DOPPLER CALCULATION
+
+  function updatePhysicsAndGraphs() {
+
+    clearRays();
+
+    const rays = computeRays();
+
+    const rad = rxAngleDeg*Math.PI/180;
+
+    const vDir = new THREE.Vector3(
+      Math.cos(rad),0,Math.sin(rad)
+    ).normalize();
+
+    rays.forEach(ray => {
+
+      ray.fd = -(rxSpeed/wavelength)*vDir.dot(ray.dirToRx);
+
+      const geo = new THREE.BufferGeometry()
+        .setFromPoints(ray.points);
+
+      const mat = new THREE.LineDashedMaterial({
+        color:ray.color,
+        dashSize:1.5,
+        gapSize:1,
+        dashOffset:-globalTime*1.5,
+        transparent:true,
+        opacity:.95
+      });
+
+      const line = new THREE.Line(geo,mat);
+
+      line.computeLineDistances();
+
+      scene.add(line);
+      rayLines.push(line);
+    });
+
+    renderSpectrum(rays);
+    renderTime(rays);
+
+    if(rays.length) {
+
+      const shifts = rays.map(r=>r.fd);
+      const max = Math.max(...shifts);
+      const min = Math.min(...shifts);
+
+      $('fd-max').textContent =
+        Math.max(...shifts.map(Math.abs)).toFixed(1)+' Hz';
+
+      $('doppler-spread').textContent =
+        (max-min).toFixed(1)+' Hz';
+
+    } else {
+
+      $('fd-max').textContent = '0 Hz';
+      $('doppler-spread').textContent = '0 Hz';
+    }
+  }
+
+  // BACKGROUND THEMES
+
+  function applyTheme(theme) {
+
+    currentTheme = theme;
+
+    const themes = {
+
+      midnight:{
+        bg:0x081525,
+        fog:0x081525,
+        floor:0x0b1a2a,
+        grid:0x36516c
+      },
+
+      slate:{
+        bg:0x202b38,
+        fog:0x202b38,
+        floor:0x293746,
+        grid:0x536578
+      },
+
+      light:{
+        bg:0xcbd8e5,
+        fog:0xcbd8e5,
+        floor:0xe1e9f0,
+        grid:0x8fa3b7
+      }
+    };
+
+    const t = themes[theme];
+
+    scene.background.setHex(t.bg);
+    scene.fog.color.setHex(t.fog);
+    floor.material.color.setHex(t.floor);
+    grid.material.color.setHex(t.grid);
+
+    document.documentElement.style.setProperty(
+      '--muted',
+      theme==='light'?'#42566b':'#9db0c7'
+    );
+  }
+
+  function refresh() {
+    updateReadouts();
+    updateScene();
+    updatePhysicsAndGraphs();
+  }
+
+  // RESET PARAMETERS
+
+  function resetParameters() {
+
+    $('freq-slider').value = defaults.frequency;
+    $('dist-slider').value = defaults.distance;
+    $('angle-slider').value = defaults.angle;
+    $('speed-slider').value = defaults.speed;
+
+    $('preset').value = String(defaults.frequency);
+
+    txFreq = defaults.frequency*1e9;
+    wavelength = C/txFreq;
+    txRxDistance = defaults.distance;
+    rxAngleDeg = defaults.angle;
+    rxSpeed = defaults.speed;
+
+    refresh();
+  }
+
+  function resetCamera() {
+    camera.position.copy(defaultCamera);
+    controls.target.set(0,5,0);
+    controls.update();
+  }
+
+  // SLIDER EVENTS
+
+  $('freq-slider').addEventListener('input',e => {
+
+    txFreq = Number(e.target.value)*1e9;
+    wavelength = C/txFreq;
+
+    $('preset').value = 'custom';
+
+    refresh();
+  });
+
+  $('dist-slider').addEventListener('input',e => {
+    txRxDistance = Number(e.target.value);
+    refresh();
+  });
+
+  $('angle-slider').addEventListener('input',e => {
+    rxAngleDeg = Number(e.target.value);
+    refresh();
+  });
+
+  $('speed-slider').addEventListener('input',e => {
+    rxSpeed = Number(e.target.value);
+    refresh();
+  });
+
+  // MANUAL NUMERIC ENTRY
+
+  function bindManualEntry(
+    inputId,
+    sliderId,
+    min,
+    max,
+    step,
+    applyValue
+  ) {
+
+    const input = $(inputId);
+    const slider = $(sliderId);
+
+    input.addEventListener('change',() => {
+
+      let value = Number(input.value);
+
+      if(input.value.trim()==='' || !Number.isFinite(value)) {
+        value = Number(slider.value);
+      }
+
+      value = Math.max(min,Math.min(max,value));
+      value = Math.round(value/step)*step;
+      value = Number(value.toFixed(step<1?1:0));
+
+      slider.value = String(value);
+
+      applyValue(value);
+
+      refresh();
+    });
+
+    input.addEventListener('keydown',e => {
+      if(e.key==='Enter') {
+        input.blur();
+      }
+    });
+  }
+
+  bindManualEntry(
+    'freq-val',
+    'freq-slider',
+    0.8,
+    6,
+    0.1,
+    value => {
+      txFreq = value*1e9;
+      wavelength = C/txFreq;
+      $('preset').value = 'custom';
+    }
+  );
+
+  bindManualEntry(
+    'dist-val',
+    'dist-slider',
+    5,
+    60,
+    1,
+    value => {
+      txRxDistance = value;
+    }
+  );
+
+  bindManualEntry(
+    'angle-val',
+    'angle-slider',
+    0,
+    360,
+    1,
+    value => {
+      rxAngleDeg = value;
+    }
+  );
+
+  bindManualEntry(
+    'speed-val',
+    'speed-slider',
+    0,
+    150,
+    1,
+    value => {
+      rxSpeed = value;
+    }
+  );
+
+  // FREQUENCY PRESETS
+
+  $('preset').addEventListener('change',e => {
+
+    if(e.target.value !== 'custom') {
+
+      $('freq-slider').value = e.target.value;
+
+      txFreq = Number(e.target.value)*1e9;
+      wavelength = C/txFreq;
+
+      refresh();
+    }
+  });
+
+  // THEME AND WALL EVENTS
+
+  $('theme-select').addEventListener('change',e => {
+    applyTheme(e.target.value);
+  });
+
+  $('wall-select').addEventListener('change',() => {
+    if(walls.length) deployWalls();
+    refresh();
+  });
+
+  $('deploy-walls').addEventListener('click',() => {
+    deployWalls();
+    refresh();
+  });
+
+  $('clear-walls').addEventListener('click',() => {
+    clearWalls();
+    refresh();
+  });
+
+  $('reset-params').addEventListener('click',resetParameters);
+  $('reset-camera').addEventListener('click',resetCamera);
+
+  $('reset-all').addEventListener('click',() => {
+
+    resetParameters();
+
+    $('theme-select').value = 'midnight';
+    $('wall-select').value = 'glass';
+
+    applyTheme('midnight');
+    deployWalls();
+    resetCamera();
+    refresh();
+  });
+
+  // ANIMATION LOOP
+
+  let last = 0;
+
+  function animate(now) {
+
+    requestAnimationFrame(animate);
+
+    const dt = Math.min((now-last)/1000 || 0,.05);
+    last = now;
+
+    globalTime += dt;
+
+    if(walls.length) {
+      updatePhysicsAndGraphs();
+    }
+
+    controls.update();
+    renderer.render(scene,camera);
+  }
+
+  // RESPONSIVE RESIZING
+
+  function resize() {
+
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+
+    if(!w || !h) return;
+
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(w,h);
+
+    [specCanvas,timeCanvas].forEach(c => {
+
+      const ratio = Math.min(window.devicePixelRatio||1,2);
+      const rect = c.getBoundingClientRect();
+
+      const width = Math.max(320,Math.round(rect.width*ratio));
+      const height = Math.max(170,Math.round(rect.height*ratio));
+
+      if(c.width!==width || c.height!==height) {
+        c.width = width;
+        c.height = height;
+      }
+    });
+
+    updatePhysicsAndGraphs();
+  }
+
+  if(window.ResizeObserver) {
+    new ResizeObserver(resize).observe(container);
+  }
+
+  window.addEventListener('resize',resize);
+
+  // INITIALISE SIMULATOR
+
+  deployWalls();
+  refresh();
+  resize();
+
+  requestAnimationFrame(animate);
+
+})();
+</script>
+
+</body>
+</html>
